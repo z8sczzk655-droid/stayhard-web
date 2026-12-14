@@ -285,8 +285,10 @@ def inicio():
         habito["hecho"] = fecha in habito["fechas"]
         habito["racha"], habito["mejor"] = calcular_rachas(habito["fechas"], habito["dias"], fecha)
     hechos = sum(1 for h in de_hoy if h["hecho"])
+    # El hábito que se acaba de marcar (si hay) anima su palomita una sola vez.
+    recien = session.pop("recien_marcado", None)
     return render_template("hoy.html", fecha=fecha, habitos=de_hoy, hechos=hechos,
-                           total_habitos=len(todos), frase=FRASE)
+                           total_habitos=len(todos), frase=FRASE, recien=recien)
 
 
 @app.route("/habitos/nuevo", methods=["GET", "POST"])
@@ -352,6 +354,7 @@ def marcar(habito_id):
         "INSERT INTO registros (habito_id, fecha) VALUES (%s, %s) ON CONFLICT DO NOTHING",
         (habito_id, hoy()),
     )
+    session["recien_marcado"] = habito_id
     return redirect(url_for("inicio"))
 
 

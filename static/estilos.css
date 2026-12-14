@@ -10,6 +10,16 @@
   --acento: #E5383B;
   --oscuro: #0B0B0C; /* texto sobre las tarjetas de color */
   color-scheme: dark;
+
+  /* Movimiento: respuestas al toque en ~100 ms, cambios de estado en 200-300 ms.
+     Solo se animan transform y opacity: el iPhone los mueve con la tarjeta gráfica
+     y van a 60 fps (120 en pantallas ProMotion). */
+  --rapido: 100ms;
+  --normal: 200ms;
+  --lento: 300ms;
+  --suave: cubic-bezier(0.2, 0, 0, 1);       /* estándar: arranca rápido y frena suave */
+  --entrar: cubic-bezier(0, 0, 0.2, 1);      /* para lo que aparece */
+  --resorte: cubic-bezier(0.34, 1.56, 0.64, 1); /* se pasa un poco y regresa: rebote ligero */
 }
 
 /* Los 6 colores fijos de los hábitos */
@@ -61,7 +71,11 @@ a { color: var(--texto); }
 .menu a[aria-current="page"] { color: var(--texto); background: var(--tarjeta); }
 
 /* --- Avisos ------------------------------------------------------------ */
-.aviso { margin: 0 0 16px; padding: 12px 16px; background: var(--tarjeta); border-left: 4px solid var(--acento); border-radius: 12px; }
+.aviso {
+  margin: 0 0 16px; padding: 12px 16px; background: var(--tarjeta); border-left: 4px solid var(--acento); border-radius: 12px;
+  animation: aparecer var(--normal) var(--entrar) both;
+}
+@keyframes aparecer { from { opacity: 0; transform: translateY(-6px); } }
 
 /* --- Formularios ------------------------------------------------------- */
 .formulario { display: grid; gap: 18px; margin-top: 24px; }
@@ -83,8 +97,10 @@ input[type="password"] {
   display: block; width: 100%; min-height: 52px; padding: 14px;
   font: inherit; font-size: 1.05rem; font-weight: 700; text-align: center; text-decoration: none;
   color: #fff; background: var(--acento); border: 0; border-radius: 14px; cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--rapido) var(--suave);
 }
-.boton:active { transform: scale(0.98); }
+.boton:active { transform: scale(0.97); }
 
 .boton-secundario { color: var(--texto); background: transparent; border: 1px dashed var(--borde); }
 
@@ -100,14 +116,11 @@ input[type="password"] {
 .progreso { margin-top: 20px; }
 .progreso p { margin: 0 0 8px; color: var(--tenue); }
 .progreso strong { color: var(--texto); font-size: 1.1rem; }
-progress {
-  display: block; width: 100%; height: 8px;
-  -webkit-appearance: none; appearance: none;
-  border: 0; border-radius: 99px; background: var(--tarjeta); overflow: hidden;
+.barra { height: 8px; border-radius: 99px; background: var(--tarjeta); overflow: hidden; }
+.barra > span {
+  display: block; height: 100%; border-radius: 99px; background: var(--acento);
+  view-transition-name: barra; /* al marcar, el relleno crece en vez de saltar */
 }
-progress::-webkit-progress-bar { background: var(--tarjeta); }
-progress::-webkit-progress-value { background: var(--acento); border-radius: 99px; }
-progress::-moz-progress-bar { background: var(--acento); border-radius: 99px; }
 
 .frase { margin: 16px 0 24px; color: var(--tenue); font-style: italic; }
 
@@ -119,9 +132,10 @@ progress::-moz-progress-bar { background: var(--acento); border-radius: 99px; }
   width: 100%; min-height: 88px; padding: 18px 64px 18px 18px;
   font: inherit; color: var(--texto); text-align: left;
   background: var(--tarjeta); border: 0; border-radius: 20px; cursor: pointer;
-  transition: background-color 0.15s, transform 0.1s;
+  touch-action: manipulation; /* sin espera por doble toque */
+  transition: transform var(--rapido) var(--suave);
 }
-.marcar:active { transform: scale(0.98); }
+.marcar:active { transform: scale(0.97); }
 .circulo {
   flex: none; display: grid; place-items: center; width: 40px; height: 40px;
   border: 3px solid var(--color); border-radius: 50%;
@@ -142,6 +156,13 @@ progress::-moz-progress-bar { background: var(--acento); border-radius: 99px; }
 .tarjeta.hecho .racha,
 .tarjeta.hecho .editar { color: rgba(11, 11, 12, 0.72); }
 
+/* Recién marcado: la tarjeta regresa de "hundida" con un rebote y la palomita
+   aparece creciendo. Solo en el hábito que se acaba de tocar, una vez. */
+.tarjeta.recien .marcar { animation: rebotar var(--lento) var(--resorte); }
+.tarjeta.recien .circulo { animation: crecer var(--lento) var(--resorte) both; }
+@keyframes rebotar { from { transform: scale(0.97); } }
+@keyframes crecer { from { opacity: 0; transform: scale(0.5); } }
+
 .vacio { margin: 32px 0; text-align: center; color: var(--tenue); }
 .vacio .boton { margin-top: 16px; }
 
@@ -159,6 +180,10 @@ legend { margin-bottom: 8px; padding: 0; font-size: 0.95rem; color: var(--tenue)
   border: 2px solid var(--borde); border-radius: 12px; font-weight: 700;
 }
 .muestra { width: 44px; background: var(--color); border-color: transparent; }
+.muestra,
+.dia { transition: transform var(--rapido) var(--suave); }
+.opcion:active .muestra,
+.opcion:active .dia { transform: scale(0.92); }
 .opcion input:checked + .muestra { box-shadow: 0 0 0 3px var(--fondo), 0 0 0 5px var(--texto); }
 .opcion input:checked + .muestra::after { content: "✓"; color: var(--oscuro); font-weight: 800; }
 .dia { background: var(--tarjeta); color: var(--tenue); }
@@ -184,3 +209,31 @@ legend { margin-bottom: 8px; padding: 0; font-size: 0.95rem; color: var(--tenue)
 .hecho .celda { background: var(--color); color: var(--oscuro); }
 .no_hecho .celda { border: 2px solid var(--borde); }
 .no_aplica .celda::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--borde); }
+
+/* --- Transiciones entre pantallas --------------------------------------- */
+/* View Transitions: al cambiar de página (o al marcar un hábito, que recarga
+   Hoy) el navegador hace un fundido corto en vez de un corte. La cabecera, la
+   barra y cada tarjeta se animan por separado: lo que no cambió se queda quieto.
+   Safari 18.2+ y Chrome; los navegadores sin soporte simplemente no lo usan. */
+.cabecera { view-transition-name: cabecera; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+
+::view-transition-group(*) { animation-duration: var(--normal); animation-timing-function: var(--suave); }
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: 160ms; }
+/* La barra solo se estira a lo ancho: su alto no cambia durante la transición. */
+::view-transition-old(barra),
+::view-transition-new(barra) { height: 100%; }
+
+/* --- Reducir movimiento ------------------------------------------------- */
+/* Si el iPhone tiene activado "Reducir movimiento", todo cambia sin animación. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

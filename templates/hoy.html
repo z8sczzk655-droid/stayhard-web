@@ -9,7 +9,11 @@
   {% if habitos %}
   <div class="progreso">
     <p><strong>{{ hechos }} de {{ habitos | length }}</strong> {{ "hecho" if hechos == 1 else "hechos" }}</p>
-    <progress value="{{ hechos }}" max="{{ habitos | length }}">{{ hechos }} de {{ habitos | length }}</progress>
+    {# Barra hecha a mano (no <progress>) para que su relleno crezca con una transición suave. #}
+    <div class="barra" role="progressbar" aria-label="Hábitos hechos hoy"
+         aria-valuemin="0" aria-valuemax="{{ habitos | length }}" aria-valuenow="{{ hechos }}">
+      <span style="width: {{ (100 * hechos / habitos | length) | round(1) }}%"></span>
+    </div>
   </div>
   {% endif %}
 
@@ -19,7 +23,10 @@
 {% if habitos %}
 <ul class="tarjetas">
   {% for habito in habitos %}
-  <li class="tarjeta color-{{ habito.color }}{% if habito.hecho %} hecho{% endif %}">
+  {# view-transition-name: cada tarjeta se anima por separado al cambiar de pantalla.
+     "recien": el hábito que se acaba de marcar, para animar su palomita una sola vez. #}
+  <li class="tarjeta color-{{ habito.color }}{% if habito.hecho %} hecho{% endif %}{% if habito.hecho and habito.id == recien %} recien{% endif %}"
+      style="view-transition-name: habito-{{ habito.id }}">
     {# Toda la tarjeta es un botón: un toque marca o desmarca (siempre por POST). #}
     <form method="post" action="{{ url_for('desmarcar' if habito.hecho else 'marcar', habito_id=habito.id) }}">
       <button type="submit" class="marcar" aria-pressed="{{ 'true' if habito.hecho else 'false' }}">

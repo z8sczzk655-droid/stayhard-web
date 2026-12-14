@@ -16,7 +16,8 @@
 
   <link rel="stylesheet" href="{{ url_for('static', filename='estilos.css') }}">
 </head>
-<body>
+{# ontouchstart vacío: sin él, Safari del iPhone no muestra el efecto :active al tocar. #}
+<body ontouchstart="">
   <div class="contenedor">
     <header class="cabecera">
       <a class="marca" href="{{ url_for('inicio') }}">Stay <span>Hard</span></a>

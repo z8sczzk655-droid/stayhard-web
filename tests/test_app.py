@@ -158,6 +158,15 @@ def test_marcar_y_desmarcar_hoy(cliente):
     assert "0 de 1" in cliente.get("/").get_data(as_text=True)
 
 
+def test_la_palomita_se_anima_solo_una_vez(cliente):
+    registrar(cliente)
+    crear_habito(cliente)
+
+    cliente.post("/habitos/1/marcar")
+    assert " recien" in cliente.get("/").get_data(as_text=True)      # justo después de marcar
+    assert " recien" not in cliente.get("/").get_data(as_text=True)  # al recargar, ya no
+
+
 def test_editar_y_archivar(cliente):
     registrar(cliente)
     crear_habito(cliente)
