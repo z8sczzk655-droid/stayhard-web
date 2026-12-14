@@ -1,5 +1,7 @@
 # Stay Hard
 
+[![Pruebas](https://github.com/z8sczzk655-droid/stayhard-web/actions/workflows/ci.yml/badge.svg)](https://github.com/z8sczzk655-droid/stayhard-web/actions/workflows/ci.yml)
+
 App web para seguir hábitos diarios: creas tus hábitos, los marcas cada día con un toque y ves crecer tu racha.
 Oscura, minimalista y pensada para el celular; se puede agregar a la pantalla de inicio del iPhone como una app.
 
@@ -41,7 +43,7 @@ flowchart LR
 Necesitas Python 3.12 y PostgreSQL (en Mac, [Postgres.app](https://postgresapp.com)).
 
 ```bash
-git clone https://github.com/USUARIO/stayhard-web.git
+git clone https://github.com/z8sczzk655-droid/stayhard-web.git
 cd stayhard-web
 python3.12 -m venv .venv
 source .venv/bin/activate
