@@ -1,0 +1,8 @@
+# Versiones fijas: tu Mac, GitHub Actions y Render instalan exactamente lo mismo.
+Flask==3.1.3              # framework web
+Werkzeug==3.1.9           # viene con Flask; de aquí sale el hash de contraseñas
+psycopg[binary]==3.3.9    # conexión a PostgreSQL con SQL escrito a mano
+gunicorn==27.0.1          # servidor web en producción (Render)
+python-dotenv==1.2.4      # lee el archivo .env en local
+tzdata==2026.6            # zonas horarias, por si el servidor no las trae
+pytest==9.2.0             # pruebas automáticas

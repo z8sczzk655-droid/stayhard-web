@@ -1,0 +1,22 @@
+# Secretos y configuración local: el .env NUNCA se sube
+.env
+
+# Entorno virtual de Python
+.venv/
+venv/
+
+# Archivos que generan Python y pytest
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Sistema operativo y editores
+.DS_Store
+.idea/
+.vscode/
+
+# Notas personales que no van al repositorio
+INSTRUCCIONES.md
+PREPARACION_ENTREVISTA.md
