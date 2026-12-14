@@ -8,6 +8,8 @@ Oscura, minimalista y pensada para el celular; se puede agregar a la pantalla de
 **Pruébala:** https://stayhard.onrender.com
 _(plan gratuito de Render: si nadie la usó en 15 minutos, la primera carga tarda unos 50 segundos en despertar)_
 
+<img src="docs/captura.png" alt="Pantalla Hoy de Stay Hard en un iPhone: progreso 2 de 3 y tarjetas de hábitos con su racha" width="300">
+
 ## Qué hace
 
 - **Cuentas:** registro, inicio y cierre de sesión. Cada persona solo ve y modifica sus propios hábitos.
@@ -102,6 +104,7 @@ templates/           páginas (Jinja)
 static/              estilos.css, manifest.json, icono.png
 tests/               pruebas con pytest
 .github/workflows/   pipeline de GitHub Actions
+docs/                captura de pantalla del README
 ```
 
 ## Próximos pasos
