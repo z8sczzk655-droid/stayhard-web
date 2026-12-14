@@ -1,0 +1,15 @@
+{
+  "name": "Stay Hard",
+  "short_name": "Stay Hard",
+  "description": "Sigue tus hábitos diarios y mantén tu racha.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0B0B0C",
+  "theme_color": "#0B0B0C",
+  "icons": [
+    { "src": "/static/icono.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/static/icono.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

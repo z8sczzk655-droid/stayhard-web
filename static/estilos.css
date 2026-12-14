@@ -137,10 +137,10 @@ progress::-moz-progress-bar { background: var(--acento); border-radius: 99px; }
 }
 
 /* Hábito hecho: la tarjeta se rellena con su color y aparece la palomita */
-.hecho .marcar { background: var(--color); color: var(--oscuro); }
-.hecho .circulo { background: var(--oscuro); border-color: var(--oscuro); color: var(--color); }
-.hecho .racha,
-.hecho .editar { color: rgba(11, 11, 12, 0.72); }
+.tarjeta.hecho .marcar { background: var(--color); color: var(--oscuro); }
+.tarjeta.hecho .circulo { background: var(--oscuro); border-color: var(--oscuro); color: var(--color); }
+.tarjeta.hecho .racha,
+.tarjeta.hecho .editar { color: rgba(11, 11, 12, 0.72); }
 
 .vacio { margin: 32px 0; text-align: center; color: var(--tenue); }
 .vacio .boton { margin-top: 16px; }
@@ -166,3 +166,21 @@ legend { margin-bottom: 8px; padding: 0; font-size: 0.95rem; color: var(--tenue)
 .opcion input:focus-visible + span { outline: 2px solid var(--acento); outline-offset: 2px; }
 .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .archivar { margin-top: 12px; }
+
+/* --- Semana ------------------------------------------------------------ */
+.leyenda { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 16px 0 20px; font-size: 0.9rem; color: var(--tenue); }
+.leyenda > span { display: inline-flex; align-items: center; gap: 6px; }
+.leyenda .celda { width: 16px; height: 16px; border-radius: 5px; }
+
+.semana-habito { margin-bottom: 12px; padding: 16px; background: var(--tarjeta); border-radius: 20px; }
+.semana-habito header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.semana-habito h2 { margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
+.semana-habito .racha { margin: 0; white-space: nowrap; }
+
+.dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 14px 0 0; padding: 0; list-style: none; text-align: center; }
+.inicial { display: block; margin-bottom: 6px; font-size: 0.8rem; color: var(--tenue); }
+.es-hoy .inicial { color: var(--texto); font-weight: 800; }
+.celda { display: grid; place-items: center; aspect-ratio: 1; border-radius: 10px; font-weight: 800; }
+.hecho .celda { background: var(--color); color: var(--oscuro); }
+.no_hecho .celda { border: 2px solid var(--borde); }
+.no_aplica .celda::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--borde); }

@@ -16,7 +16,7 @@ from flask import (Flask, abort, flash, g, jsonify, redirect, render_template, r
 from psycopg.rows import dict_row
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from rachas import calcular_rachas
+from rachas import calcular_rachas, ultimos_7_dias
 
 # En tu Mac las variables salen del archivo .env; en Render, del panel.
 load_dotenv()
@@ -93,6 +93,9 @@ def login_requerido(vista):
 def iniciar_sesion(usuario):
     """Guarda quién es el usuario en la cookie de sesión (firmada con SECRET_KEY)."""
     session.clear()
+    # La sesión dura 31 días. Sin esto, la app agregada a inicio en el iPhone
+    # pediría iniciar sesión cada vez que se cierra.
+    session.permanent = True
     session["usuario_id"] = usuario["id"]
     session["nombre"] = usuario["nombre"]
 
@@ -331,6 +334,18 @@ def desmarcar(habito_id):
     buscar_habito(habito_id)  # 404 si no es del usuario
     bd().execute("DELETE FROM registros WHERE habito_id = %s AND fecha = %s", (habito_id, hoy()))
     return redirect(url_for("inicio"))
+
+
+@app.get("/semana")
+@login_requerido
+def semana():
+    """Cuadrícula de los últimos 7 días de cada hábito, con sus rachas."""
+    fecha = hoy()
+    habitos = habitos_con_fechas()
+    for habito in habitos:
+        habito["semana"] = ultimos_7_dias(habito["fechas"], habito["dias"], fecha)
+        habito["racha"], habito["mejor"] = calcular_rachas(habito["fechas"], habito["dias"], fecha)
+    return render_template("semana.html", habitos=habitos, fecha=fecha)
 
 
 # --- Rutas: salud --------------------------------------------------------------

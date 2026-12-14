@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block titulo %}Semana{% endblock %}
+
+{% block contenido %}
+{% set ESTADOS = {"hecho": "hecho", "no_hecho": "no hecho", "no_aplica": "no aplicaba"} %}
+<h1>Semana</h1>
+<p class="subtitulo">Tus últimos 7 días, hasta hoy.</p>
+
+{% if habitos %}
+<p class="leyenda color-rojo" aria-hidden="true">
+  <span class="hecho"><span class="celda"></span> hecho</span>
+  <span class="no_hecho"><span class="celda"></span> no hecho</span>
+  <span class="no_aplica"><span class="celda"></span> no aplicaba</span>
+</p>
+
+{% for habito in habitos %}
+<section class="semana-habito color-{{ habito.color }}">
+  <header>
+    <h2>{% if habito.emoji %}{{ habito.emoji }} {% endif %}{{ habito.nombre }}</h2>
+    <p class="racha">🔥 {{ habito.racha }} · mejor {{ habito.mejor }}</p>
+  </header>
+  <ol class="dias">
+    {% for dia, estado in habito.semana %}
+    <li class="{{ estado }}{% if dia == fecha %} es-hoy{% endif %}">
+      <span class="inicial" aria-hidden="true">{{ DIAS_SEMANA[dia.weekday()][1] }}</span>
+      <span class="celda" aria-hidden="true">{% if estado == "hecho" %}✓{% endif %}</span>
+      <span class="oculto">{{ dia | fecha_larga }}: {{ ESTADOS[estado] }}</span>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endfor %}
+
+{% else %}
+<div class="vacio">
+  <p>Todavía no tienes hábitos.</p>
+  <a class="boton" href="{{ url_for('nuevo_habito') }}">Crear mi primer hábito</a>
+</div>
+{% endif %}
+{% endblock %}

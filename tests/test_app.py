@@ -179,3 +179,18 @@ def test_un_usuario_no_ve_ni_toca_los_habitos_de_otro(cliente):
     # El hábito de Ana y su registro siguen intactos.
     assert consultar("SELECT nombre, archivado FROM habitos") == [("Diario de Ana", False)]
     assert consultar("SELECT count(*) FROM registros") == [(1,)]
+
+
+def test_semana(cliente):
+    registrar(cliente)
+    crear_habito(cliente, nombre="Meditar")
+    cliente.post("/habitos/1/marcar")
+
+    pagina = cliente.get("/semana").get_data(as_text=True)
+    assert "Meditar" in pagina
+    assert 'class="hecho es-hoy"' in pagina  # hoy aparece como hecho
+
+    # Otra cuenta no ve este hábito en su semana.
+    cliente.post("/salir")
+    registrar(cliente, nombre="Beto", correo="beto@ejemplo.com")
+    assert "Meditar" not in cliente.get("/semana").get_data(as_text=True)
