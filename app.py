@@ -69,9 +69,11 @@ VERSION_ESTATICOS = huella_estaticos()
 @app.url_defaults
 def agregar_version(endpoint, valores):
     """url_for('static', ...) agrega ?v=<huella>. Al cambiar el CSS cambia la
-    dirección, así que el navegador descarga el nuevo en vez de usar el guardado."""
+    dirección, así que el navegador descarga el nuevo en vez de usar el guardado.
+    En desarrollo (python app.py) la huella se recalcula en cada página para ver
+    los cambios del CSS sin reiniciar."""
     if endpoint == "static":
-        valores.setdefault("v", VERSION_ESTATICOS)
+        valores.setdefault("v", huella_estaticos() if app.debug else VERSION_ESTATICOS)
 
 
 # --- Base de datos -------------------------------------------------------------
