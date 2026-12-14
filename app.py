@@ -5,13 +5,15 @@ Flask para las rutas y PostgreSQL (psycopg 3) con SQL escrito a mano.
 
 import os
 from datetime import datetime
+from functools import wraps
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import psycopg
 from dotenv import load_dotenv
-from flask import Flask, g, jsonify
+from flask import Flask, g, jsonify, redirect, render_template, request, session, url_for
 from psycopg.rows import dict_row
+from werkzeug.security import check_password_hash, generate_password_hash
 
 # En tu Mac las variables salen del archivo .env; en Render, del panel.
 load_dotenv()
@@ -73,7 +75,103 @@ def hoy():
     return datetime.now(ZONA_HORARIA).date()
 
 
-# --- Rutas ---------------------------------------------------------------------
+# --- Sesión --------------------------------------------------------------------
+
+def login_requerido(vista):
+    """Decorador: si nadie ha iniciado sesión, manda a la pantalla de login."""
+    @wraps(vista)
+    def envoltura(*args, **kwargs):
+        if "usuario_id" not in session:
+            return redirect(url_for("login"))
+        return vista(*args, **kwargs)
+    return envoltura
+
+
+def iniciar_sesion(usuario):
+    """Guarda quién es el usuario en la cookie de sesión (firmada con SECRET_KEY)."""
+    session.clear()
+    session["usuario_id"] = usuario["id"]
+    session["nombre"] = usuario["nombre"]
+
+
+# --- Rutas: cuentas ------------------------------------------------------------
+
+@app.route("/registro", methods=["GET", "POST"])
+def registro():
+    if "usuario_id" in session:
+        return redirect(url_for("inicio"))
+    if request.method == "GET":
+        return render_template("registro.html")
+
+    nombre = request.form.get("nombre", "").strip()
+    correo = request.form.get("correo", "").strip().lower()
+    contrasena = request.form.get("contrasena", "")
+
+    error = None
+    if not nombre or not correo or not contrasena:
+        error = "Llena todos los campos."
+    elif len(nombre) > 60:
+        error = "El nombre es demasiado largo."
+    elif "@" not in correo:
+        error = "Escribe un correo válido."
+    elif len(contrasena) < 8:
+        error = "La contraseña debe tener al menos 8 caracteres."
+    else:
+        try:
+            # La contraseña se guarda SOLO como hash (scrypt con sal aleatoria).
+            usuario = bd().execute(
+                "INSERT INTO usuarios (nombre, correo, password_hash) VALUES (%s, %s, %s)"
+                " RETURNING id, nombre",
+                (nombre, correo, generate_password_hash(contrasena)),
+            ).fetchone()
+        except psycopg.errors.UniqueViolation:
+            # La columna correo es UNIQUE: la base de datos rechaza los repetidos.
+            error = "Ya existe una cuenta con ese correo."
+        else:
+            iniciar_sesion(usuario)
+            return redirect(url_for("inicio"))
+
+    return render_template("registro.html", error=error, nombre=nombre, correo=correo), 400
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if "usuario_id" in session:
+        return redirect(url_for("inicio"))
+    if request.method == "GET":
+        return render_template("login.html")
+
+    correo = request.form.get("correo", "").strip().lower()
+    contrasena = request.form.get("contrasena", "")
+    usuario = bd().execute(
+        "SELECT id, nombre, password_hash FROM usuarios WHERE correo = %s", (correo,)
+    ).fetchone()
+
+    if usuario and check_password_hash(usuario["password_hash"], contrasena):
+        iniciar_sesion(usuario)
+        return redirect(url_for("inicio"))
+
+    # El mismo mensaje si el correo no existe o si la contraseña está mal,
+    # para no revelar qué correos tienen cuenta.
+    return render_template("login.html", error="Correo o contraseña incorrectos.", correo=correo), 401
+
+
+@app.post("/salir")
+def salir():
+    session.clear()
+    return redirect(url_for("login"))
+
+
+# --- Rutas: hábitos ------------------------------------------------------------
+
+@app.get("/")
+@login_requerido
+def inicio():
+    """Pantalla Hoy."""
+    return render_template("hoy.html")
+
+
+# --- Rutas: salud --------------------------------------------------------------
 
 @app.get("/salud")
 def salud():

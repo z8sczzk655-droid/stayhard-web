@@ -1,0 +1,92 @@
+/* Stay Hard: todos los estilos de la app en un solo archivo, sin librerías.
+   Mobile-first: pensado para iPhone; en compu la columna mide máximo 480 px. */
+
+:root {
+  --fondo: #0B0B0C;
+  --tarjeta: #161618;
+  --borde: #2A2A2E;
+  --texto: #F2F2F2;
+  --tenue: #9A9AA1;
+  --acento: #E5383B;
+  --oscuro: #0B0B0C; /* texto sobre las tarjetas de color */
+  color-scheme: dark;
+}
+
+/* Los 6 colores fijos de los hábitos */
+.color-rojo     { --color: #E5383B; }
+.color-naranja  { --color: #F77F00; }
+.color-amarillo { --color: #FCBF49; }
+.color-verde    { --color: #2DC653; }
+.color-azul     { --color: #3A86FF; }
+.color-morado   { --color: #9D4EDD; }
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.contenedor {
+  max-width: 480px;
+  margin: 0 auto;
+  /* safe-area: deja libre el espacio del notch y de la barra inferior del iPhone */
+  padding: max(16px, env(safe-area-inset-top)) 20px max(32px, env(safe-area-inset-bottom));
+}
+
+h1 { margin: 0; font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+a { color: var(--texto); }
+
+/* --- Cabecera ---------------------------------------------------------- */
+.cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
+.marca { font-size: 1.05rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; }
+.marca span { color: var(--acento); }
+
+.menu { display: flex; align-items: center; gap: 4px; }
+.menu form { margin: 0; }
+.menu a,
+.menu button {
+  display: grid; place-items: center;
+  min-width: 44px; min-height: 44px; padding: 0 12px; /* 44 px: tamaño cómodo para el dedo */
+  font: inherit; font-size: 0.95rem; color: var(--tenue); text-decoration: none;
+  background: none; border: 0; border-radius: 12px; cursor: pointer;
+}
+.menu a[aria-current="page"] { color: var(--texto); background: var(--tarjeta); }
+
+/* --- Avisos ------------------------------------------------------------ */
+.aviso { margin: 0 0 16px; padding: 12px 16px; background: var(--tarjeta); border-left: 4px solid var(--acento); border-radius: 12px; }
+
+/* --- Formularios ------------------------------------------------------- */
+.formulario { display: grid; gap: 18px; margin-top: 24px; }
+.formulario label { display: grid; gap: 6px; font-size: 0.95rem; color: var(--tenue); }
+.formulario small { color: var(--tenue); }
+
+input[type="text"],
+input[type="email"],
+input[type="password"] {
+  width: 100%; padding: 14px 16px;
+  font: inherit; font-size: 16px; /* 16 px o más evita que el iPhone haga zoom al escribir */
+  color: var(--texto); background: var(--tarjeta);
+  border: 1px solid var(--borde); border-radius: 14px;
+}
+
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+.boton {
+  display: block; width: 100%; min-height: 52px; padding: 14px;
+  font: inherit; font-size: 1.05rem; font-weight: 700; text-align: center; text-decoration: none;
+  color: #fff; background: var(--acento); border: 0; border-radius: 14px; cursor: pointer;
+}
+.boton:active { transform: scale(0.98); }
+
+/* --- Login y registro -------------------------------------------------- */
+.acceso { margin-top: 10vh; }
+.subtitulo { margin: 8px 0 0; color: var(--tenue); }
+.pie-formulario { margin-top: 24px; text-align: center; color: var(--tenue); }

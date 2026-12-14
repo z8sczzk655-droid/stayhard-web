@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titulo %}Crear cuenta{% endblock %}
+
+{% block contenido %}
+<section class="acceso">
+  <h1>Crea tu cuenta</h1>
+  <p class="subtitulo">Un hábito a la vez. Todos los días.</p>
+
+  {% if error %}<p class="aviso" role="alert">{{ error }}</p>{% endif %}
+
+  <form method="post" class="formulario">
+    <label>Nombre
+      <input type="text" name="nombre" value="{{ nombre or '' }}" required maxlength="60"
+             autocomplete="given-name">
+    </label>
+    <label>Correo
+      <input type="email" name="correo" value="{{ correo or '' }}" required
+             autocomplete="email" autocapitalize="none">
+    </label>
+    <label>Contraseña
+      <input type="password" name="contrasena" required minlength="8" autocomplete="new-password">
+      <small>Mínimo 8 caracteres.</small>
+    </label>
+    <button type="submit" class="boton">Crear cuenta</button>
+  </form>
+
+  <p class="pie-formulario">¿Ya tienes cuenta? <a href="{{ url_for('login') }}">Inicia sesión</a></p>
+</section>
+{% endblock %}

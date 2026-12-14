@@ -33,7 +33,66 @@ def cliente():
     return app.test_client()
 
 
+def consultar(sql, parametros=()):
+    """Lee directo de la base de prueba para revisar qué guardó la app."""
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conexion:
+        return conexion.execute(sql, parametros).fetchall()
+
+
+def registrar(cliente, nombre="Ana", correo="ana@ejemplo.com", contrasena="secreta123"):
+    return cliente.post("/registro", data={"nombre": nombre, "correo": correo, "contrasena": contrasena})
+
+
+def entrar(cliente, correo="ana@ejemplo.com", contrasena="secreta123"):
+    return cliente.post("/login", data={"correo": correo, "contrasena": contrasena})
+
+
+# --- Salud ---------------------------------------------------------------------
+
 def test_salud_responde_ok(cliente):
     respuesta = cliente.get("/salud")
     assert respuesta.status_code == 200
     assert respuesta.get_json() == {"estado": "ok"}
+
+
+# --- Cuentas -------------------------------------------------------------------
+
+def test_registro_e_inicio_de_sesion(cliente):
+    # Al registrarse entra directo a la pantalla Hoy.
+    assert registrar(cliente).headers["Location"] == "/"
+    assert "Hola, Ana" in cliente.get("/").get_data(as_text=True)
+
+    # Después de salir, Hoy ya no se puede ver.
+    cliente.post("/salir")
+    assert cliente.get("/").headers["Location"] == "/login"
+
+    # Y puede volver a entrar con su correo y contraseña.
+    assert entrar(cliente).headers["Location"] == "/"
+    assert cliente.get("/").status_code == 200
+
+
+def test_la_contrasena_se_guarda_como_hash(cliente):
+    registrar(cliente)
+    [(password_hash,)] = consultar("SELECT password_hash FROM usuarios")
+    assert "secreta123" not in password_hash
+    assert password_hash.startswith("scrypt:")
+
+
+def test_contrasena_incorrecta_rechazada(cliente):
+    registrar(cliente)
+    cliente.post("/salir")
+
+    respuesta = entrar(cliente, contrasena="otra-cosa")
+    assert respuesta.status_code == 401
+    assert "Correo o contraseña incorrectos" in respuesta.get_data(as_text=True)
+    assert cliente.get("/").headers["Location"] == "/login"  # sigue sin sesión
+
+
+def test_no_se_puede_repetir_el_correo(cliente):
+    registrar(cliente)
+    cliente.post("/salir")
+
+    respuesta = registrar(cliente, nombre="Otra Ana")
+    assert respuesta.status_code == 400
+    assert "Ya existe una cuenta con ese correo" in respuesta.get_data(as_text=True)
+    assert consultar("SELECT count(*) FROM usuarios") == [(1,)]

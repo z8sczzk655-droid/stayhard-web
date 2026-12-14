@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titulo %}Iniciar sesión{% endblock %}
+
+{% block contenido %}
+<section class="acceso">
+  <h1>Inicia sesión</h1>
+  <p class="subtitulo">Tus hábitos te esperan.</p>
+
+  {% if error %}<p class="aviso" role="alert">{{ error }}</p>{% endif %}
+
+  <form method="post" class="formulario">
+    <label>Correo
+      <input type="email" name="correo" value="{{ correo or '' }}" required
+             autocomplete="email" autocapitalize="none">
+    </label>
+    <label>Contraseña
+      <input type="password" name="contrasena" required autocomplete="current-password">
+    </label>
+    <button type="submit" class="boton">Entrar</button>
+  </form>
+
+  <p class="pie-formulario">¿No tienes cuenta? <a href="{{ url_for('registro') }}">Crea una</a></p>
+</section>
+{% endblock %}
