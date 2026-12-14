@@ -16,7 +16,7 @@ NOMBRE_BD = psycopg.conninfo.conninfo_to_dict(os.environ["DATABASE_URL"]).get("d
 if not NOMBRE_BD.endswith("_test"):
     pytest.exit(f"DATABASE_URL apunta a '{NOMBRE_BD}', que no es una base de prueba (_test)", returncode=1)
 
-from app import app, hoy  # noqa: E402  (se importa después de fijar las variables)
+from app import VERSION_ESTATICOS, app, hoy  # noqa: E402  (se importa después de fijar las variables)
 
 
 @pytest.fixture(autouse=True)
@@ -58,6 +58,20 @@ def test_salud_responde_ok(cliente):
     respuesta = cliente.get("/salud")
     assert respuesta.status_code == 200
     assert respuesta.get_json() == {"estado": "ok"}
+
+
+# --- Archivos estáticos --------------------------------------------------------
+
+def test_estaticos_con_version_y_guardados_en_el_navegador(cliente):
+    # La página pide el CSS con su versión en la dirección...
+    pagina = cliente.get("/login").get_data(as_text=True)
+    assert f"/static/estilos.css?v={VERSION_ESTATICOS}" in pagina
+
+    # ...y el navegador puede guardarlo un año sin volver a preguntar.
+    respuesta = cliente.get(f"/static/estilos.css?v={VERSION_ESTATICOS}")
+    assert respuesta.status_code == 200
+    assert respuesta.cache_control.max_age == 365 * 24 * 60 * 60
+    respuesta.close()
 
 
 # --- Cuentas -------------------------------------------------------------------

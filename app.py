@@ -3,6 +3,7 @@
 Flask para las rutas y PostgreSQL (psycopg 3) con SQL escrito a mano.
 """
 
+import hashlib
 import os
 from datetime import datetime
 from functools import wraps
@@ -44,7 +45,33 @@ app.config.update(
     SESSION_COOKIE_SAMESITE="Lax",  # otros sitios no pueden mandar formularios con tu sesión
     # Render define RENDER=true: ahí la cookie solo viaja por HTTPS.
     SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER")),
+    # El navegador guarda CSS, ícono y manifest por un año en vez de volver a
+    # pedirlos en cada pantalla: un viaje menos al servidor en cada toque.
+    SEND_FILE_MAX_AGE_DEFAULT=365 * 24 * 60 * 60,
 )
+
+
+# --- Archivos estáticos ----------------------------------------------------------
+
+def huella_estaticos():
+    """Huella corta del contenido de static/: cambia en cuanto cambia cualquier archivo."""
+    huella = hashlib.sha256()
+    for archivo in sorted(Path(app.static_folder).rglob("*")):
+        if archivo.is_file():
+            huella.update(archivo.name.encode())
+            huella.update(archivo.read_bytes())
+    return huella.hexdigest()[:10]
+
+
+VERSION_ESTATICOS = huella_estaticos()
+
+
+@app.url_defaults
+def agregar_version(endpoint, valores):
+    """url_for('static', ...) agrega ?v=<huella>. Al cambiar el CSS cambia la
+    dirección, así que el navegador descarga el nuevo en vez de usar el guardado."""
+    if endpoint == "static":
+        valores.setdefault("v", VERSION_ESTATICOS)
 
 
 # --- Base de datos -------------------------------------------------------------
