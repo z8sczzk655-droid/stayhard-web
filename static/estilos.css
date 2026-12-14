@@ -5,6 +5,7 @@
   --fondo: #0B0B0C;
   --tarjeta: #161618;
   --borde: #2A2A2E;
+  --borde-fuerte: #63636D; /* contraste 3:1 sobre la tarjeta, para los días "no hecho" */
   --texto: #F2F2F2;
   --tenue: #9A9AA1;
   --acento: #E5383B;
@@ -28,7 +29,7 @@
 .color-amarillo { --color: #FCBF49; }
 .color-verde    { --color: #2DC653; }
 .color-azul     { --color: #3A86FF; }
-.color-morado   { --color: #9D4EDD; }
+.color-morado   { --color: #A45CE2; }
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -53,6 +54,12 @@ body {
 
 h1 { margin: 0; font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; overflow-wrap: anywhere; }
 a { color: var(--texto); }
+
+/* Íconos SVG (templates/iconos.html): trazo redondeado del color del texto */
+.icono {
+  width: 1em; height: 1em;
+  fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round;
+}
 
 /* --- Cabecera ---------------------------------------------------------- */
 .cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
@@ -136,31 +143,39 @@ input[type="password"] {
   transition: transform var(--rapido) var(--suave);
 }
 .marcar:active { transform: scale(0.97); }
+/* Sin marcar: un tinte muy suave de su color para que la lista no se vea gris */
+.tarjeta:not(.hecho) .marcar {
+  background: color-mix(in srgb, var(--color) 7%, var(--tarjeta));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color) 18%, transparent);
+}
 .circulo {
   flex: none; display: grid; place-items: center; width: 40px; height: 40px;
   border: 3px solid var(--color); border-radius: 50%;
-  font-size: 1.3rem; font-weight: 800;
 }
+.circulo .icono { width: 26px; height: 26px; stroke-width: 3; }
 .texto { display: grid; gap: 2px; min-width: 0; }
 .nombre { font-size: 1.2rem; font-weight: 700; overflow-wrap: anywhere; }
 .racha { font-size: 0.9rem; color: var(--tenue); }
 .editar {
   position: absolute; top: 50%; right: 10px; transform: translateY(-50%);
   display: grid; place-items: center; width: 44px; height: 44px;
-  color: var(--tenue); text-decoration: none; border-radius: 12px; font-size: 1.2rem;
+  color: var(--tenue); text-decoration: none; border-radius: 12px;
 }
+.editar .icono { width: 20px; height: 20px; }
 
 /* Hábito hecho: la tarjeta se rellena con su color y aparece la palomita */
 .tarjeta.hecho .marcar { background: var(--color); color: var(--oscuro); }
 .tarjeta.hecho .circulo { background: var(--oscuro); border-color: var(--oscuro); color: var(--color); }
-.tarjeta.hecho .racha,
+.tarjeta.hecho .racha { color: var(--oscuro); } /* 4.5:1 o más sobre los 6 colores */
 .tarjeta.hecho .editar { color: rgba(11, 11, 12, 0.72); }
 
 /* Recién marcado: la tarjeta regresa de "hundida" con un rebote y la palomita
    aparece creciendo. Solo en el hábito que se acaba de tocar, una vez. */
 .tarjeta.recien .marcar { animation: rebotar var(--lento) var(--resorte); }
 .tarjeta.recien .circulo { animation: crecer var(--lento) var(--resorte) both; }
+.tarjeta.recien .palomita path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: trazar var(--normal) var(--entrar) 80ms forwards; }
 @keyframes rebotar { from { transform: scale(0.97); } }
+@keyframes trazar { to { stroke-dashoffset: 0; } }
 @keyframes crecer { from { opacity: 0; transform: scale(0.5); } }
 
 .vacio { margin: 32px 0; text-align: center; color: var(--tenue); }
@@ -185,7 +200,12 @@ legend { margin-bottom: 8px; padding: 0; font-size: 0.95rem; color: var(--tenue)
 .opcion:active .muestra,
 .opcion:active .dia { transform: scale(0.92); }
 .opcion input:checked + .muestra { box-shadow: 0 0 0 3px var(--fondo), 0 0 0 5px var(--texto); }
-.opcion input:checked + .muestra::after { content: "✓"; color: var(--oscuro); font-weight: 800; }
+.muestra { color: var(--oscuro); }
+.muestra .icono {
+  width: 22px; height: 22px; stroke-width: 3; opacity: 0; transform: scale(0.5);
+  transition: opacity var(--rapido) linear, transform var(--normal) var(--resorte);
+}
+.opcion input:checked + .muestra .icono { opacity: 1; transform: none; }
 .dia { background: var(--tarjeta); color: var(--tenue); }
 .opcion input:checked + .dia { background: var(--acento); border-color: var(--acento); color: #fff; }
 .opcion input:focus-visible + span { outline: 2px solid var(--acento); outline-offset: 2px; }
@@ -206,8 +226,9 @@ legend { margin-bottom: 8px; padding: 0; font-size: 0.95rem; color: var(--tenue)
 .inicial { display: block; margin-bottom: 6px; font-size: 0.8rem; color: var(--tenue); }
 .es-hoy .inicial { color: var(--texto); font-weight: 800; }
 .celda { display: grid; place-items: center; aspect-ratio: 1; border-radius: 10px; font-weight: 800; }
+.celda .icono { width: 18px; height: 18px; stroke-width: 3; }
 .hecho .celda { background: var(--color); color: var(--oscuro); }
-.no_hecho .celda { border: 2px solid var(--borde); }
+.no_hecho .celda { border: 2px solid var(--borde-fuerte); }
 .no_aplica .celda::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--borde); }
 
 /* --- Transiciones entre pantallas --------------------------------------- */
@@ -233,6 +254,7 @@ legend { margin-bottom: 8px; padding: 0; font-size: 0.95rem; color: var(--tenue)
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }

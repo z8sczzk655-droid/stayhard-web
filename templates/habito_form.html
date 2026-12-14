@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "iconos.html" import palomita %}
 {% block titulo %}{{ "Editar hábito" if habito.id else "Nuevo hábito" }}{% endblock %}
 
 {% block contenido %}
@@ -23,7 +24,7 @@
       {% for color in COLORES %}
       <label class="opcion color-{{ color }}">
         <input type="radio" name="color" value="{{ color }}" {% if habito.color == color %}checked{% endif %}>
-        <span class="muestra"><span class="oculto">{{ color }}</span></span>
+        <span class="muestra">{{ palomita() }}<span class="oculto">{{ color }}</span></span>
       </label>
       {% endfor %}
     </div>

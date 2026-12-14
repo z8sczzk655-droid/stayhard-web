@@ -1,0 +1,10 @@
+{# Íconos dibujados en SVG: se ven nítidos en cualquier pantalla y toman el color
+   del texto que los rodea (currentColor). Se usan con {% from "iconos.html" import ... %}. #}
+
+{% macro palomita() -%}
+<svg class="icono palomita" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+{%- endmacro %}
+
+{% macro lapiz() -%}
+<svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>
+{%- endmacro %}

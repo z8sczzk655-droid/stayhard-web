@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "iconos.html" import palomita, lapiz %}
 {% block titulo %}Hoy{% endblock %}
 
 {% block contenido %}
@@ -30,14 +31,14 @@
     {# Toda la tarjeta es un botón: un toque marca o desmarca (siempre por POST). #}
     <form method="post" action="{{ url_for('desmarcar' if habito.hecho else 'marcar', habito_id=habito.id) }}">
       <button type="submit" class="marcar" aria-pressed="{{ 'true' if habito.hecho else 'false' }}">
-        <span class="circulo" aria-hidden="true">{% if habito.hecho %}✓{% endif %}</span>
+        <span class="circulo" aria-hidden="true">{% if habito.hecho %}{{ palomita() }}{% endif %}</span>
         <span class="texto">
           <span class="nombre">{% if habito.emoji %}{{ habito.emoji }} {% endif %}{{ habito.nombre }}</span>
           <span class="racha">🔥 {{ habito.racha }} {{ "día" if habito.racha == 1 else "días" }} · mejor {{ habito.mejor }}</span>
         </span>
       </button>
     </form>
-    <a class="editar" href="{{ url_for('editar_habito', habito_id=habito.id) }}" aria-label="Editar {{ habito.nombre }}">✎</a>
+    <a class="editar" href="{{ url_for('editar_habito', habito_id=habito.id) }}" aria-label="Editar {{ habito.nombre }}">{{ lapiz() }}</a>
   </li>
   {% endfor %}
 </ul>

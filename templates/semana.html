@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "iconos.html" import palomita %}
 {% block titulo %}Semana{% endblock %}
 
 {% block contenido %}
@@ -17,13 +18,13 @@
 <section class="semana-habito color-{{ habito.color }}">
   <header>
     <h2>{% if habito.emoji %}{{ habito.emoji }} {% endif %}{{ habito.nombre }}</h2>
-    <p class="racha">🔥 {{ habito.racha }} · mejor {{ habito.mejor }}</p>
+    <p class="racha">🔥 {{ habito.racha }} {{ "día" if habito.racha == 1 else "días" }} · mejor {{ habito.mejor }}</p>
   </header>
   <ol class="dias">
     {% for dia, estado in habito.semana %}
     <li class="{{ estado }}{% if dia == fecha %} es-hoy{% endif %}">
       <span class="inicial" aria-hidden="true">{{ DIAS_SEMANA[dia.weekday()][1] }}</span>
-      <span class="celda" aria-hidden="true">{% if estado == "hecho" %}✓{% endif %}</span>
+      <span class="celda" aria-hidden="true">{% if estado == "hecho" %}{{ palomita() }}{% endif %}</span>
       <span class="oculto">{{ dia | fecha_larga }}: {{ ESTADOS[estado] }}</span>
     </li>
     {% endfor %}
