@@ -5,7 +5,8 @@
 App web para seguir hábitos diarios: creas tus hábitos, los marcas cada día con un toque y ves crecer tu racha.
 Oscura, minimalista y pensada para el celular; se puede agregar a la pantalla de inicio del iPhone como una app.
 
-**Pruébala:** _(la liga se agrega al publicar en Render)_
+**Pruébala:** https://stayhard.onrender.com
+_(plan gratuito de Render: si nadie la usó en 15 minutos, la primera carga tarda unos 50 segundos en despertar)_
 
 ## Qué hace
 
