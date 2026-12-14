@@ -1,0 +1,67 @@
+# Pipeline de Stay Hard: en cada push o pull request a main corre las pruebas
+# contra un PostgreSQL de prueba. Si pasan y fue un push a main, avisa a Render.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+
+    # PostgreSQL 16 temporal: existe solo mientras corre este job.
+    # Su usuario y contraseña son de este contenedor desechable, no son secretos reales.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: stayhard_test
+        ports:
+          - 5432:5432
+        # Las pruebas esperan a que la base acepte conexiones
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/stayhard_test
+      SECRET_KEY: clave-solo-para-ci
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v7
+
+      - name: Instalar Python 3.12 (con caché de pip)
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Correr las pruebas
+        run: pytest -v
+
+  publicar:
+    needs: pruebas  # solo corre si las pruebas pasaron
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Avisar a Render que publique
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "::notice::No hay secreto RENDER_DEPLOY_HOOK: Render publica solo con Auto-Deploy (After CI Checks Pass)."
+            exit 0
+          fi
+          curl -fsS -X POST "$RENDER_DEPLOY_HOOK"
