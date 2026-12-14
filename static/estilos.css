@@ -41,7 +41,7 @@ body {
   padding: max(16px, env(safe-area-inset-top)) 20px max(32px, env(safe-area-inset-bottom));
 }
 
-h1 { margin: 0; font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+h1 { margin: 0; font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; overflow-wrap: anywhere; }
 a { color: var(--texto); }
 
 /* --- Cabecera ---------------------------------------------------------- */
@@ -86,7 +86,83 @@ input[type="password"] {
 }
 .boton:active { transform: scale(0.98); }
 
+.boton-secundario { color: var(--texto); background: transparent; border: 1px dashed var(--borde); }
+
 /* --- Login y registro -------------------------------------------------- */
 .acceso { margin-top: 10vh; }
 .subtitulo { margin: 8px 0 0; color: var(--tenue); }
 .pie-formulario { margin-top: 24px; text-align: center; color: var(--tenue); }
+
+/* --- Hoy --------------------------------------------------------------- */
+.fecha { margin: 0 0 2px; color: var(--tenue); }
+.fecha::first-letter { text-transform: uppercase; }
+
+.progreso { margin-top: 20px; }
+.progreso p { margin: 0 0 8px; color: var(--tenue); }
+.progreso strong { color: var(--texto); font-size: 1.1rem; }
+progress {
+  display: block; width: 100%; height: 8px;
+  -webkit-appearance: none; appearance: none;
+  border: 0; border-radius: 99px; background: var(--tarjeta); overflow: hidden;
+}
+progress::-webkit-progress-bar { background: var(--tarjeta); }
+progress::-webkit-progress-value { background: var(--acento); border-radius: 99px; }
+progress::-moz-progress-bar { background: var(--acento); border-radius: 99px; }
+
+.frase { margin: 16px 0 24px; color: var(--tenue); font-style: italic; }
+
+.tarjetas { display: grid; gap: 12px; margin: 0 0 16px; padding: 0; list-style: none; }
+.tarjeta { position: relative; }
+.tarjeta form { margin: 0; }
+.marcar {
+  display: flex; align-items: center; gap: 16px;
+  width: 100%; min-height: 88px; padding: 18px 64px 18px 18px;
+  font: inherit; color: var(--texto); text-align: left;
+  background: var(--tarjeta); border: 0; border-radius: 20px; cursor: pointer;
+  transition: background-color 0.15s, transform 0.1s;
+}
+.marcar:active { transform: scale(0.98); }
+.circulo {
+  flex: none; display: grid; place-items: center; width: 40px; height: 40px;
+  border: 3px solid var(--color); border-radius: 50%;
+  font-size: 1.3rem; font-weight: 800;
+}
+.texto { display: grid; gap: 2px; min-width: 0; }
+.nombre { font-size: 1.2rem; font-weight: 700; overflow-wrap: anywhere; }
+.racha { font-size: 0.9rem; color: var(--tenue); }
+.editar {
+  position: absolute; top: 50%; right: 10px; transform: translateY(-50%);
+  display: grid; place-items: center; width: 44px; height: 44px;
+  color: var(--tenue); text-decoration: none; border-radius: 12px; font-size: 1.2rem;
+}
+
+/* Hábito hecho: la tarjeta se rellena con su color y aparece la palomita */
+.hecho .marcar { background: var(--color); color: var(--oscuro); }
+.hecho .circulo { background: var(--oscuro); border-color: var(--oscuro); color: var(--color); }
+.hecho .racha,
+.hecho .editar { color: rgba(11, 11, 12, 0.72); }
+
+.vacio { margin: 32px 0; text-align: center; color: var(--tenue); }
+.vacio .boton { margin-top: 16px; }
+
+/* --- Formulario de hábito ---------------------------------------------- */
+fieldset { margin: 0; padding: 0; border: 0; }
+legend { margin-bottom: 8px; padding: 0; font-size: 0.95rem; color: var(--tenue); }
+.opciones { display: flex; flex-wrap: wrap; gap: 10px; }
+.dias-semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.opcion { position: relative; }
+/* El input real queda invisible encima de su cuadro: sigue funcionando con el dedo y el teclado */
+.opcion input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.muestra,
+.dia {
+  display: grid; place-items: center; height: 44px;
+  border: 2px solid var(--borde); border-radius: 12px; font-weight: 700;
+}
+.muestra { width: 44px; background: var(--color); border-color: transparent; }
+.opcion input:checked + .muestra { box-shadow: 0 0 0 3px var(--fondo), 0 0 0 5px var(--texto); }
+.opcion input:checked + .muestra::after { content: "✓"; color: var(--oscuro); font-weight: 800; }
+.dia { background: var(--tarjeta); color: var(--tenue); }
+.opcion input:checked + .dia { background: var(--acento); border-color: var(--acento); color: #fff; }
+.opcion input:focus-visible + span { outline: 2px solid var(--acento); outline-offset: 2px; }
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.archivar { margin-top: 12px; }

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block titulo %}{{ "Editar hábito" if habito.id else "Nuevo hábito" }}{% endblock %}
+
+{% block contenido %}
+<h1>{{ "Editar hábito" if habito.id else "Nuevo hábito" }}</h1>
+
+{% if error %}<p class="aviso" role="alert">{{ error }}</p>{% endif %}
+
+{# Sin "action": el formulario se envía a la misma dirección (nuevo o editar). #}
+<form method="post" class="formulario">
+  <label>Nombre
+    <input type="text" name="nombre" value="{{ habito.nombre or '' }}" required maxlength="60"
+           placeholder="Ej. Correr 20 minutos">
+  </label>
+
+  <label>Emoji <small>(opcional)</small>
+    <input type="text" name="emoji" value="{{ habito.emoji or '' }}" maxlength="8" placeholder="🏃">
+  </label>
+
+  <fieldset>
+    <legend>Color</legend>
+    <div class="opciones">
+      {% for color in COLORES %}
+      <label class="opcion color-{{ color }}">
+        <input type="radio" name="color" value="{{ color }}" {% if habito.color == color %}checked{% endif %}>
+        <span class="muestra"><span class="oculto">{{ color }}</span></span>
+      </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Días en que aplica</legend>
+    <div class="opciones dias-semana">
+      {% for numero, inicial, nombre in DIAS_SEMANA %}
+      <label class="opcion">
+        <input type="checkbox" name="dias" value="{{ numero }}" aria-label="{{ nombre }}"
+               {% if numero in habito.dias %}checked{% endif %}>
+        <span class="dia">{{ inicial }}</span>
+      </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <button type="submit" class="boton">{{ "Guardar cambios" if habito.id else "Crear hábito" }}</button>
+</form>
+
+{% if habito.id %}
+<form method="post" action="{{ url_for('archivar_habito', habito_id=habito.id) }}" class="archivar">
+  <button type="submit" class="boton boton-secundario">Archivar hábito</button>
+</form>
+{% endif %}
+
+<p class="pie-formulario"><a href="{{ url_for('inicio') }}">Cancelar</a></p>
+{% endblock %}

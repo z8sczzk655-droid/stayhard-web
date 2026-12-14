@@ -11,9 +11,12 @@ from zoneinfo import ZoneInfo
 
 import psycopg
 from dotenv import load_dotenv
-from flask import Flask, g, jsonify, redirect, render_template, request, session, url_for
+from flask import (Flask, abort, flash, g, jsonify, redirect, render_template, request,
+                   session, url_for)
 from psycopg.rows import dict_row
 from werkzeug.security import check_password_hash, generate_password_hash
+
+from rachas import calcular_rachas
 
 # En tu Mac las variables salen del archivo .env; en Render, del panel.
 load_dotenv()
@@ -162,13 +165,172 @@ def salir():
     return redirect(url_for("login"))
 
 
+# --- Hábitos -------------------------------------------------------------------
+
+COLORES = ["rojo", "naranja", "amarillo", "verde", "azul", "morado"]
+DIAS_SEMANA = [  # (número, inicial, nombre); 1 = lunes, igual que date.isoweekday()
+    ("1", "L", "lunes"), ("2", "M", "martes"), ("3", "M", "miércoles"), ("4", "J", "jueves"),
+    ("5", "V", "viernes"), ("6", "S", "sábado"), ("7", "D", "domingo"),
+]
+MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+         "septiembre", "octubre", "noviembre", "diciembre"]
+FRASE = "La motivación va y viene. La disciplina se queda."
+
+# Las plantillas pueden usar estas listas directamente.
+app.jinja_env.globals.update(COLORES=COLORES, DIAS_SEMANA=DIAS_SEMANA)
+
+
+@app.template_filter("fecha_larga")
+def fecha_larga(fecha):
+    """date(2026, 12, 13) -> "domingo 13 de diciembre", sin depender del idioma del servidor."""
+    return f"{DIAS_SEMANA[fecha.weekday()][2]} {fecha.day} de {MESES[fecha.month - 1]}"
+
+
+def buscar_habito(habito_id):
+    """Busca un hábito SOLO entre los del usuario en sesión. Si no es suyo, 404."""
+    habito = bd().execute(
+        "SELECT id, nombre, emoji, color, dias FROM habitos"
+        " WHERE id = %s AND usuario_id = %s AND NOT archivado",
+        (habito_id, session["usuario_id"]),
+    ).fetchone()
+    if habito is None:
+        abort(404)
+    return habito
+
+
+def habitos_con_fechas():
+    """Hábitos activos del usuario en sesión, cada uno con las fechas en que se marcó."""
+    usuario_id = session["usuario_id"]
+    habitos = bd().execute(
+        "SELECT id, nombre, emoji, color, dias FROM habitos"
+        " WHERE usuario_id = %s AND NOT archivado ORDER BY creado_en, id",
+        (usuario_id,),
+    ).fetchall()
+    registros = bd().execute(
+        "SELECT r.habito_id, r.fecha FROM registros r"
+        " JOIN habitos h ON h.id = r.habito_id WHERE h.usuario_id = %s",
+        (usuario_id,),
+    ).fetchall()
+
+    fechas = {}
+    for registro in registros:
+        fechas.setdefault(registro["habito_id"], set()).add(registro["fecha"])
+    for habito in habitos:
+        habito["fechas"] = fechas.get(habito["id"], set())
+    return habitos
+
+
+def leer_formulario_habito():
+    """Lee y valida el formulario de hábito. Regresa (datos, error)."""
+    datos = {
+        "nombre": request.form.get("nombre", "").strip(),
+        "emoji": request.form.get("emoji", "").strip(),
+        "color": request.form.get("color", ""),
+        # Solo días del 1 al 7, sin repetir y en orden: ["5", "1", "3"] -> "135"
+        "dias": "".join(sorted(set(request.form.getlist("dias")) & set("1234567"))),
+    }
+    if not datos["nombre"]:
+        return datos, "Ponle nombre al hábito."
+    if len(datos["nombre"]) > 60:
+        return datos, "El nombre es demasiado largo."
+    if len(datos["emoji"]) > 8:
+        return datos, "En el emoji solo cabe un emoji."
+    if datos["color"] not in COLORES:
+        return datos, "Elige uno de los colores."
+    if not datos["dias"]:
+        return datos, "Elige al menos un día."
+    return datos, None
+
+
 # --- Rutas: hábitos ------------------------------------------------------------
 
 @app.get("/")
 @login_requerido
 def inicio():
-    """Pantalla Hoy."""
-    return render_template("hoy.html")
+    """Pantalla Hoy: los hábitos que tocan hoy, como tarjetas para marcar."""
+    fecha = hoy()
+    todos = habitos_con_fechas()
+    de_hoy = [h for h in todos if str(fecha.isoweekday()) in h["dias"]]
+    for habito in de_hoy:
+        habito["hecho"] = fecha in habito["fechas"]
+        habito["racha"], habito["mejor"] = calcular_rachas(habito["fechas"], habito["dias"], fecha)
+    hechos = sum(1 for h in de_hoy if h["hecho"])
+    return render_template("hoy.html", fecha=fecha, habitos=de_hoy, hechos=hechos,
+                           total_habitos=len(todos), frase=FRASE)
+
+
+@app.route("/habitos/nuevo", methods=["GET", "POST"])
+@login_requerido
+def nuevo_habito():
+    if request.method == "GET":
+        return render_template("habito_form.html", habito={"color": "rojo", "dias": "1234567"})
+
+    datos, error = leer_formulario_habito()
+    if error:
+        return render_template("habito_form.html", habito=datos, error=error), 400
+
+    bd().execute(
+        "INSERT INTO habitos (usuario_id, nombre, emoji, color, dias) VALUES (%s, %s, %s, %s, %s)",
+        (session["usuario_id"], datos["nombre"], datos["emoji"] or None, datos["color"], datos["dias"]),
+    )
+    if str(hoy().isoweekday()) in datos["dias"]:
+        flash("Hábito creado. ¡A darle!")
+    else:
+        flash("Hábito creado. Hoy no te toca: aparecerá los días que elegiste.")
+    return redirect(url_for("inicio"))
+
+
+@app.route("/habitos/<int:habito_id>/editar", methods=["GET", "POST"])
+@login_requerido
+def editar_habito(habito_id):
+    habito = buscar_habito(habito_id)  # 404 si no es del usuario
+    if request.method == "GET":
+        return render_template("habito_form.html", habito=habito)
+
+    datos, error = leer_formulario_habito()
+    if error:
+        return render_template("habito_form.html", habito=datos | {"id": habito_id}, error=error), 400
+
+    bd().execute(
+        "UPDATE habitos SET nombre = %s, emoji = %s, color = %s, dias = %s"
+        " WHERE id = %s AND usuario_id = %s",
+        (datos["nombre"], datos["emoji"] or None, datos["color"], datos["dias"],
+         habito_id, session["usuario_id"]),
+    )
+    flash("Cambios guardados.")
+    return redirect(url_for("inicio"))
+
+
+@app.post("/habitos/<int:habito_id>/archivar")
+@login_requerido
+def archivar_habito(habito_id):
+    buscar_habito(habito_id)  # 404 si no es del usuario
+    bd().execute(
+        "UPDATE habitos SET archivado = TRUE WHERE id = %s AND usuario_id = %s",
+        (habito_id, session["usuario_id"]),
+    )
+    flash("Hábito archivado.")
+    return redirect(url_for("inicio"))
+
+
+@app.post("/habitos/<int:habito_id>/marcar")
+@login_requerido
+def marcar(habito_id):
+    buscar_habito(habito_id)  # 404 si no es del usuario
+    # ON CONFLICT DO NOTHING: si ya estaba marcado hoy, no se duplica.
+    bd().execute(
+        "INSERT INTO registros (habito_id, fecha) VALUES (%s, %s) ON CONFLICT DO NOTHING",
+        (habito_id, hoy()),
+    )
+    return redirect(url_for("inicio"))
+
+
+@app.post("/habitos/<int:habito_id>/desmarcar")
+@login_requerido
+def desmarcar(habito_id):
+    buscar_habito(habito_id)  # 404 si no es del usuario
+    bd().execute("DELETE FROM registros WHERE habito_id = %s AND fecha = %s", (habito_id, hoy()))
+    return redirect(url_for("inicio"))
 
 
 # --- Rutas: salud --------------------------------------------------------------

@@ -2,5 +2,50 @@
 {% block titulo %}Hoy{% endblock %}
 
 {% block contenido %}
-<h1>Hola, {{ session.nombre }}</h1>
+<section class="encabezado-hoy">
+  <p class="fecha">{{ fecha | fecha_larga }}</p>
+  <h1>Hola, {{ session.nombre }}</h1>
+
+  {% if habitos %}
+  <div class="progreso">
+    <p><strong>{{ hechos }} de {{ habitos | length }}</strong> {{ "hecho" if hechos == 1 else "hechos" }}</p>
+    <progress value="{{ hechos }}" max="{{ habitos | length }}">{{ hechos }} de {{ habitos | length }}</progress>
+  </div>
+  {% endif %}
+
+  <p class="frase">“{{ frase }}”</p>
+</section>
+
+{% if habitos %}
+<ul class="tarjetas">
+  {% for habito in habitos %}
+  <li class="tarjeta color-{{ habito.color }}{% if habito.hecho %} hecho{% endif %}">
+    {# Toda la tarjeta es un botón: un toque marca o desmarca (siempre por POST). #}
+    <form method="post" action="{{ url_for('desmarcar' if habito.hecho else 'marcar', habito_id=habito.id) }}">
+      <button type="submit" class="marcar" aria-pressed="{{ 'true' if habito.hecho else 'false' }}">
+        <span class="circulo" aria-hidden="true">{% if habito.hecho %}✓{% endif %}</span>
+        <span class="texto">
+          <span class="nombre">{% if habito.emoji %}{{ habito.emoji }} {% endif %}{{ habito.nombre }}</span>
+          <span class="racha">🔥 {{ habito.racha }} {{ "día" if habito.racha == 1 else "días" }} · mejor {{ habito.mejor }}</span>
+        </span>
+      </button>
+    </form>
+    <a class="editar" href="{{ url_for('editar_habito', habito_id=habito.id) }}" aria-label="Editar {{ habito.nombre }}">✎</a>
+  </li>
+  {% endfor %}
+</ul>
+<a class="boton boton-secundario" href="{{ url_for('nuevo_habito') }}">+ Nuevo hábito</a>
+
+{% elif total_habitos %}
+<div class="vacio">
+  <p>Hoy no te toca ningún hábito. Descansa, mañana sigues.</p>
+  <a class="boton boton-secundario" href="{{ url_for('nuevo_habito') }}">+ Nuevo hábito</a>
+</div>
+
+{% else %}
+<div class="vacio">
+  <p>Todavía no tienes hábitos.</p>
+  <a class="boton" href="{{ url_for('nuevo_habito') }}">Crear mi primer hábito</a>
+</div>
+{% endif %}
 {% endblock %}

@@ -16,7 +16,7 @@ NOMBRE_BD = psycopg.conninfo.conninfo_to_dict(os.environ["DATABASE_URL"]).get("d
 if not NOMBRE_BD.endswith("_test"):
     pytest.exit(f"DATABASE_URL apunta a '{NOMBRE_BD}', que no es una base de prueba (_test)", returncode=1)
 
-from app import app  # noqa: E402  (se importa después de fijar las variables)
+from app import app, hoy  # noqa: E402  (se importa después de fijar las variables)
 
 
 @pytest.fixture(autouse=True)
@@ -45,6 +45,11 @@ def registrar(cliente, nombre="Ana", correo="ana@ejemplo.com", contrasena="secre
 
 def entrar(cliente, correo="ana@ejemplo.com", contrasena="secreta123"):
     return cliente.post("/login", data={"correo": correo, "contrasena": contrasena})
+
+
+def crear_habito(cliente, nombre="Correr", emoji="🏃", color="rojo", dias="1234567"):
+    datos = {"nombre": nombre, "emoji": emoji, "color": color, "dias": list(dias)}
+    return cliente.post("/habitos/nuevo", data=datos)
 
 
 # --- Salud ---------------------------------------------------------------------
@@ -96,3 +101,81 @@ def test_no_se_puede_repetir_el_correo(cliente):
     assert respuesta.status_code == 400
     assert "Ya existe una cuenta con ese correo" in respuesta.get_data(as_text=True)
     assert consultar("SELECT count(*) FROM usuarios") == [(1,)]
+
+
+# --- Hábitos -------------------------------------------------------------------
+
+def test_crear_habito(cliente):
+    registrar(cliente)
+    assert crear_habito(cliente, dias="135", color="azul").headers["Location"] == "/"
+    assert consultar("SELECT usuario_id, nombre, emoji, color, dias, archivado FROM habitos") == [
+        (1, "Correr", "🏃", "azul", "135", False)
+    ]
+
+    # Un hábito de todos los días siempre aparece en Hoy.
+    crear_habito(cliente, nombre="Leer 10 páginas")
+    assert "Leer 10 páginas" in cliente.get("/").get_data(as_text=True)
+
+
+def test_formulario_de_habito_invalido(cliente):
+    registrar(cliente)
+    sin_dias = cliente.post("/habitos/nuevo", data={"nombre": "Correr", "color": "rojo"})
+    assert sin_dias.status_code == 400
+    assert "Elige al menos un día" in sin_dias.get_data(as_text=True)
+
+    color_inventado = crear_habito(cliente, color="dorado")
+    assert color_inventado.status_code == 400
+    assert consultar("SELECT count(*) FROM habitos") == [(0,)]
+
+
+def test_marcar_y_desmarcar_hoy(cliente):
+    registrar(cliente)
+    crear_habito(cliente)
+
+    cliente.post("/habitos/1/marcar")
+    assert consultar("SELECT habito_id, fecha FROM registros") == [(1, hoy())]
+    assert "1 de 1" in cliente.get("/").get_data(as_text=True)
+
+    cliente.post("/habitos/1/marcar")  # marcar dos veces no duplica
+    assert consultar("SELECT count(*) FROM registros") == [(1,)]
+
+    cliente.post("/habitos/1/desmarcar")
+    assert consultar("SELECT count(*) FROM registros") == [(0,)]
+    assert "0 de 1" in cliente.get("/").get_data(as_text=True)
+
+
+def test_editar_y_archivar(cliente):
+    registrar(cliente)
+    crear_habito(cliente)
+
+    cambios = {"nombre": "Correr 5 km", "emoji": "", "color": "verde", "dias": ["6", "7"]}
+    assert cliente.post("/habitos/1/editar", data=cambios).headers["Location"] == "/"
+    assert consultar("SELECT nombre, emoji, color, dias FROM habitos") == [("Correr 5 km", None, "verde", "67")]
+
+    cliente.post("/habitos/1/archivar")
+    assert consultar("SELECT archivado FROM habitos") == [(True,)]
+    assert "Correr 5 km" not in cliente.get("/").get_data(as_text=True)
+
+
+def test_un_usuario_no_ve_ni_toca_los_habitos_de_otro(cliente):
+    # Ana crea su hábito y lo marca.
+    registrar(cliente)
+    crear_habito(cliente, nombre="Diario de Ana")
+    cliente.post("/habitos/1/marcar")
+    cliente.post("/salir")
+
+    # Beto no lo ve en su pantalla...
+    registrar(cliente, nombre="Beto", correo="beto@ejemplo.com")
+    assert "Diario de Ana" not in cliente.get("/").get_data(as_text=True)
+
+    # ...y aunque adivine el id, todo le responde 404.
+    cambios = {"nombre": "Hackeado", "color": "rojo", "dias": ["1"]}
+    assert cliente.get("/habitos/1/editar").status_code == 404
+    assert cliente.post("/habitos/1/editar", data=cambios).status_code == 404
+    assert cliente.post("/habitos/1/marcar").status_code == 404
+    assert cliente.post("/habitos/1/desmarcar").status_code == 404
+    assert cliente.post("/habitos/1/archivar").status_code == 404
+
+    # El hábito de Ana y su registro siguen intactos.
+    assert consultar("SELECT nombre, archivado FROM habitos") == [("Diario de Ana", False)]
+    assert consultar("SELECT count(*) FROM registros") == [(1,)]
